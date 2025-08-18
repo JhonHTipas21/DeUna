@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeUna</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;padding:24px;max-width:900px;margin:auto}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:12px 0}
+    input,select,button{padding:8px;margin:4px}
+    code{background:#f6f8fa;padding:2px 6px;border-radius:6px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .row > *{flex:1}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DeUna — Marketplace de servicios</h1>
+    <a href="/docs" target="_blank">📚 Swagger</a>
+  </header>
+
+  <section id="info" class="card"></section>
+
+  <section class="card">
+    <h2>Autenticación</h2>
+    <div class="row">
+      <div>
+        <h3>Registro</h3>
+        <input id="r_name" placeholder="Nombre" />
+        <input id="r_email" placeholder="Email" />
+        <input id="r_pass" placeholder="Contraseña" type="password" />
+        <select id="r_role">
+          <option value="CLIENT">CLIENT</option>
+          <option value="PROVIDER">PROVIDER</option>
+        </select>
+        <button onclick="register()">Crear cuenta</button>
+      </div>
+      <div>
+        <h3>Login</h3>
+        <input id="l_email" placeholder="Email" />
+        <input id="l_pass" placeholder="Contraseña" type="password" />
+        <button onclick="login()">Ingresar</button>
+      </div>
+    </div>
+    <p>Token (Bearer): <code id="token">—</code></p>
+  </section>
+
+  <section class="card">
+    <h2>Servicios</h2>
+    <div class="row">
+      <div>
+        <h3>Publicar (PROVIDER)</h3>
+        <input id="s_title" placeholder="Título"/>
+        <input id="s_desc" placeholder="Descripción"/>
+        <input id="s_cat" placeholder="Categoría"/>
+        <input id="s_price" placeholder="Precio" type="number"/>
+        <input id="s_loc" placeholder="Ubicación"/>
+        <button onclick="createService()">Publicar</button>
+      </div>
+      <div>
+        <h3>Buscar/Listar</h3>
+        <input id="f_cat" placeholder="Filtrar por categoría"/>
+        <button onclick="loadServices()">Cargar</button>
+      </div>
+    </div>
+    <ul id="services"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Solicitudes</h2>
+    <div>
+      <input id="rq_serviceId" placeholder="serviceId"/>
+      <input id="rq_providerId" placeholder="providerId"/>
+      <button onclick="createRequest()">Solicitar servicio</button>
+    </div>
+    <div>
+      <input id="rq_acceptId" placeholder="requestId (aceptar)"/>
+      <button onclick="acceptRequest()">Aceptar</button>
+      <button onclick="mine()">Mis solicitudes</button>
+    </div>
+    <ul id="requests"></ul>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>
