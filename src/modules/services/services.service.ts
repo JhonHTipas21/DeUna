@@ -1,17 +1,41 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import * as admin from 'firebase-admin';
+import { Firestore } from 'firebase-admin/firestore'; // ✅
 import { CreateServiceDto } from './dto/create-service.dto';
-
-export const servicesStore: any[] = []; // {id,title,description,category,price,location,ownerId,createdAt}
 
 @Injectable()
 export class ServicesService {
-  list(category?: string) {
-    return category ? servicesStore.filter(s => s.category === category) : [...servicesStore].reverse();
+  constructor(
+    @Inject('FIRESTORE')
+    private readonly db: Firestore, // ✅
+  ) {}
+
+  private col() {
+    return this.db.collection('services');
   }
-  create(ownerId: string, dto: CreateServiceDto) {
-    const item = { id: crypto.randomUUID(), ownerId, createdAt: new Date(), ...dto };
-    servicesStore.push(item);
-    return item;
+
+  async list(category?: string) {
+    let q = this.col().orderBy('createdAt', 'desc') as FirebaseFirestore.Query;
+    if (category) q = q.where('category', '==', category);
+    const snap = await q.get();
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
   }
-  get(id: string) { return servicesStore.find(s => s.id === id); }
+
+  async create(ownerId: string, dto: CreateServiceDto) {
+    const data = {
+      ...dto,
+      ownerId,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    const ref = await this.col().add(data);
+    const saved = await ref.get();
+    return { id: ref.id, ...(saved.data() as any) };
+  }
+
+  async get(id: string) {
+    const doc = await this.col().doc(id).get();
+    if (!doc.exists) throw new NotFoundException('Service not found');
+    return { id: doc.id, ...(doc.data() as any) };
+  }
 }

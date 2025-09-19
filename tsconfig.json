@@ -1,25 +1,40 @@
 {
   "compilerOptions": {
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "resolvePackageJsonExports": true,
-    "esModuleInterop": true,
-    "isolatedModules": true,
-    "declaration": true,
-    "removeComments": true,
+    /* Módulos y resolución: CommonJS para compatibilidad con firebase-admin@11 */
+    "module": "commonjs",
+    "moduleResolution": "node",
+
+    /* Target y librerías modernas */
+    "target": "ES2022",
+    "lib": ["ES2022"],
+
+    /* Decorators (Nest) */
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+
+    /* Interoperabilidad y tipos Node */
+    "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "target": "ES2023",
-    "sourceMap": true,
-    "outDir": "./dist",
-    "baseUrl": "./",
-    "incremental": true,
-    "skipLibCheck": true,
+    "types": ["node"],
+
+    /* Calidad y performance */
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "removeComments": true,
+    "declaration": true,
+    "sourceMap": true,
+    "incremental": true,
+    "downlevelIteration": true,
+
+    /* Paths de compilación */
+    "baseUrl": "./",
+    "outDir": "./dist",
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
-  }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
 }
