@@ -1,35 +1,94 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, ScrollView } from 'react-native';
+// src/screens/CategoryPage.tsx
+import React, { useState, useMemo, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { theme } from '../theme';
 import TagChip from '../components/TagChip';
 import ServiceCard from '../components/ServiceCard';
+import { db } from '../utils/firebaseConfig';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 
-const CATEGORIES = ['Todo', 'Limpieza', 'Barbería', 'Mecánica', 'Electricidad', 'Pintura'];
+const CATEGORIES = ['Todo', 'Barbería', 'Limpieza', 'Mecánica', 'Electricidad', 'Pintura'];
 
-const DATA = [
-  { id: '1', name: 'Juan', role: 'Paint', rating: 4.1, done: 15, priceHr: '$54/hr',
-    photo: 'https://images.unsplash.com/photo-1581091226825-b8de31cb7c4b?w=300' },
-  { id: '2', name: 'Valeria', role: 'Cleaning', rating: 5, done: 55, priceHr: '$54/hr',
-    photo: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=300' },
-  { id: '3', name: 'Pedro', role: 'Paint', rating: 4.1, done: 20, priceHr: '$54/hr',
-    photo: 'https://images.unsplash.com/photo-1529070538774-1843cb3265df?w=300' },
-  { id: '4', name: 'Camila', role: 'Laundry', rating: 4.1, done: 5, priceHr: '$54/hr',
-    photo: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300' },
-];
+type ProviderDoc = {
+  uid: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  role: string;          // "Prestador" o "Cliente"
+  specialty?: string | null;
+  photoURL?: string | null;
+};
 
-export default function CategoryPage() {
+type CardItem = {
+  id: string;
+  name: string;
+  role: string;
+  photo: string;
+  rating: number;
+  done: number;
+  priceHr: string;
+};
+
+export default function CategoryPage({ navigation }: any) {
   const [cat, setCat] = useState('Todo');
+  const [loading, setLoading] = useState(false);
+  const [providers, setProviders] = useState<CardItem[]>([]);
+
+  useEffect(() => {
+    const loadProviders = async () => {
+      setLoading(true);
+      try {
+        // 🔹 Leer solo usuarios con role = "Prestador"
+        const q = query(
+          collection(db, 'users'),
+          where('role', '==', 'Prestador')
+        );
+        const snap = await getDocs(q);
+
+        const items: CardItem[] = [];
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() as ProviderDoc;
+
+          // Adaptar a lo que espera ServiceCard
+          items.push({
+            id: docSnap.id,
+            name: d.name || 'Sin nombre',
+            role: d.specialty || 'Prestador de servicios',
+            photo:
+              d.photoURL ||
+              'https://images.unsplash.com/photo-1581579188871-45ea61f2a0c8?w=300',
+            rating: 5,          // luego lo hacemos real
+            done: 0,            // luego lo hacemos real
+            priceHr: 'A convenir', // luego lo hacemos real
+          });
+        });
+
+        setProviders(items);
+      } catch (e) {
+        console.error('loadProviders error', e);
+        Alert.alert('Error', 'No se pudieron cargar los prestadores.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProviders();
+  }, []);
 
   const filtered = useMemo(() => {
-    if (cat === 'Todo') return DATA;
-    return DATA.filter(d =>
-      (cat === 'Barbería' && d.role === 'Barber') ||
-      (cat === 'Limpieza' && (d.role === 'Cleaning' || d.role === 'Laundry')) ||
-      (cat === 'Mecánica' && d.role === 'Mechanic') ||
-      (cat === 'Electricidad' && d.role === 'Electrician') ||
-      (cat === 'Pintura' && d.role === 'Paint')
-    );
-  }, [cat]);
+    if (cat === 'Todo') return providers;
+
+    // 🔹 Por ahora filtramos por texto en specialty/role
+    return providers.filter((p) => {
+      const r = p.role.toLowerCase();
+      if (cat === 'Barbería') return r.includes('barber');
+      if (cat === 'Limpieza') return r.includes('limpieza') || r.includes('aseo') || r.includes('clean');
+      if (cat === 'Mecánica') return r.includes('mecanic');
+      if (cat === 'Electricidad') return r.includes('electric');
+      if (cat === 'Pintura') return r.includes('pintur') || r.includes('paint');
+      return true;
+    });
+  }, [cat, providers]);
 
   return (
     <View style={styles.root}>
@@ -37,18 +96,41 @@ export default function CategoryPage() {
         <Text style={styles.title}>Categorías</Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tags}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tags}
+      >
         {CATEGORIES.map((c) => (
           <TagChip key={c} label={c} active={c === cat} onPress={() => setCat(c)} />
         ))}
       </ScrollView>
 
-      <FlatList
-        data={filtered}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 16 }}
-        renderItem={({ item }) => <ServiceCard item={item} />}
-      />
+      {loading ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(i) => i.id}
+          contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
+          renderItem={({ item }) => <ServiceCard
+      item={item}
+      onPress={() => navigation.navigate('Detail', { id: item.id })} />}
+          ListEmptyComponent={
+            <Text
+              style={{
+                color: theme.colors.textDim,
+                textAlign: 'center',
+                marginTop: 40,
+              }}
+            >
+              No hay prestadores registrados en esta categoría todavía.
+            </Text>
+          }
+        />
+      )}
     </View>
   );
 }

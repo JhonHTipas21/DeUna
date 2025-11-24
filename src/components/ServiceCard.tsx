@@ -1,5 +1,6 @@
+// src/components/ServiceCard.tsx
 import React from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
 import { theme } from '../theme';
 import RatingStars from './RatingStars';
 
@@ -13,9 +14,14 @@ type Item = {
   priceHr: string;   // "$54/hr"
 };
 
-export default function ServiceCard({ item }: { item: Item }) {
+type Props = {
+  item: Item;
+  onPress?: () => void;
+};
+
+export default function ServiceCard({ item, onPress }: Props) {
   return (
-    <View style={styles.card}>
+    <Pressable style={styles.card} onPress={onPress}>
       <Image source={{ uri: item.photo }} style={styles.photo} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={styles.name}>{item.name}</Text>
@@ -36,7 +42,7 @@ export default function ServiceCard({ item }: { item: Item }) {
           </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
